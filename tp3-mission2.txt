@@ -1,0 +1,25 @@
+##### Mission 2.3 - le service reste pilote par le cluster
+oreade@adm:~/oreade-infra$ ansible cluster -a 'pcs status resources'
+n2 | CHANGED | rc=0 >>
+  * Resource Group: oreade_web:
+    * oreade_vip	(ocf:heartbeat:IPaddr2):	 Started n1
+    * oreade_nginx	(systemd:nginx):	 Started n1
+n1 | CHANGED | rc=0 >>
+  * Resource Group: oreade_web:
+    * oreade_vip	(ocf:heartbeat:IPaddr2):	 Started n1
+    * oreade_nginx	(systemd:nginx):	 Started n1
+
+oreade@adm:~/oreade-infra$ ansible web -a 'systemctl is-enabled nginx'
+n1 | FAILED | rc=1 >>
+disablednon-zero return code
+n2 | FAILED | rc=1 >>
+disablednon-zero return code
+# "FAILED" ici = code retour 1 de systemctl is-enabled, qui vaut justement "disabled" : c'est le resultat attendu.
+
+oreade@adm:~/oreade-infra$ curl -sD- -o /dev/null http://192.168.56.100/ | grep -i 'x-app-version\|x-served-by'
+X-Served-By: n1
+X-App-Version: 1.0
+
+##### Mission 2.4 - versionner
+oreade@adm:~/oreade-infra$ printf '*.retry\n*.log\n' > .gitignore; git add -A && git commit -qm 'Role web Oreade - etat de reference v1.0'; git log --oneline
+d272fad Role web Oreade - etat de reference v1.0

@@ -1,0 +1,90 @@
+##### Mission 1.2 - version d'Ansible sur adm
+oreade@adm:~/oreade-infra$ ansible --version | head -2
+ansible [core 2.14.18]
+  config file = None
+
+##### Mission 1.2 - acces SSH par cle + sudo sans mot de passe
+oreade@adm:~/oreade-infra$ ssh -o StrictHostKeyChecking=accept-new ansible@n1 'sudo -n hostname'
+Warning: Permanently added 'n1' (ED25519) to the list of known hosts.
+n1
+
+oreade@adm:~/oreade-infra$ ssh -o StrictHostKeyChecking=accept-new ansible@n2 'sudo -n hostname'
+Warning: Permanently added 'n2' (ED25519) to the list of known hosts.
+n2
+
+##### Mission 1.3 - inventaire et premier contact
+oreade@adm:~/oreade-infra$ ansible-inventory --graph
+@all:
+  |--@ungrouped:
+  |--@web:
+  |  |--n1
+  |  |--n2
+  |--@cluster:
+  |  |--n1
+  |  |--n2
+
+oreade@adm:~/oreade-infra$ ansible web -m ping
+n2 | SUCCESS => {
+    "ansible_facts": {
+        "discovered_interpreter_python": "/usr/bin/python3"
+    },
+    "changed": false,
+    "ping": "pong"
+}
+n1 | SUCCESS => {
+    "ansible_facts": {
+        "discovered_interpreter_python": "/usr/bin/python3"
+    },
+    "changed": false,
+    "ping": "pong"
+}
+
+oreade@adm:~/oreade-infra$ ansible web -m setup -a 'filter=ansible_default_ipv4'
+n2 | SUCCESS => {
+    "ansible_facts": {
+        "ansible_default_ipv4": {
+            "address": "10.0.2.15",
+            "alias": "enp0s3",
+            "broadcast": "10.0.2.255",
+            "gateway": "10.0.2.2",
+            "interface": "enp0s3",
+            "macaddress": "08:00:27:53:82:7e",
+            "mtu": 1500,
+            "netmask": "255.255.255.0",
+            "network": "10.0.2.0",
+            "prefix": "24",
+            "type": "ether"
+        },
+        "discovered_interpreter_python": "/usr/bin/python3"
+    },
+    "changed": false
+}
+n1 | SUCCESS => {
+    "ansible_facts": {
+        "ansible_default_ipv4": {
+            "address": "10.0.2.15",
+            "alias": "enp0s3",
+            "broadcast": "10.0.2.255",
+            "gateway": "10.0.2.2",
+            "interface": "enp0s3",
+            "macaddress": "08:00:27:9a:21:25",
+            "mtu": 1500,
+            "netmask": "255.255.255.0",
+            "network": "10.0.2.0",
+            "prefix": "24",
+            "type": "ether"
+        },
+        "discovered_interpreter_python": "/usr/bin/python3"
+    },
+    "changed": false
+}
+# Remarque : la route par defaut passe par la carte NAT (enp0s3, 10.0.2.15 sur les deux noeuds) ;
+# Ansible joint les noeuds par le reseau host-only grace a ansible_host (192.168.56.11 / .12).
+
+oreade@adm:~/oreade-infra$ ansible cluster -a 'crm_node -l'
+n1 | CHANGED | rc=0 >>
+1 n1 member
+2 n2 member
+n2 | CHANGED | rc=0 >>
+1 n1 member
+2 n2 member

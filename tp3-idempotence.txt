@@ -1,0 +1,240 @@
+===== 1) SIMULATION AVANT APPLICATION =====
+oreade@adm:~/oreade-infra$ ansible-playbook site.yml --check --diff
+
+PLAY [Etat attendu des noeuds web Oreade] **************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [n1]
+ok: [n2]
+
+TASK [Collecter l'etat des services] *******************************************
+ok: [n1]
+ok: [n2]
+
+TASK [Appliquer le role web] ***************************************************
+
+TASK [web : Installer les paquets du front web] ********************************
+The following NEW packages will be installed:
+  iputils-arping
+0 upgraded, 1 newly installed, 0 to remove and 24 not upgraded.
+changed: [n2]
+The following NEW packages will be installed:
+  iputils-arping
+0 upgraded, 1 newly installed, 0 to remove and 24 not upgraded.
+changed: [n1]
+
+TASK [web : Creer la racine web et le repertoire d'uploads] ********************
+ok: [n1] => (item=/var/www/oreade)
+ok: [n2] => (item=/var/www/oreade)
+ok: [n1] => (item=/var/www/oreade/uploads)
+ok: [n2] => (item=/var/www/oreade/uploads)
+
+TASK [web : Deposer la page applicative] ***************************************
+--- before: /var/www/oreade/index.html
++++ after: /home/oreade/.ansible/tmp/ansible-local-20570e8v65h1/tmphzm9yeep/index.html.j2
+@@ -2,3 +2,4 @@
+ <title>OreadeTrack</title>
+ <h1>OreadeTrack — version 1.0</h1>
+ <p>Servi par : <strong>n1</strong></p>
++<p>Deploye par Ansible</p>
+
+changed: [n1]
+--- before: /var/www/oreade/index.html
++++ after: /home/oreade/.ansible/tmp/ansible-local-20570e8v65h1/tmp5n33z9s_/index.html.j2
+@@ -2,3 +2,4 @@
+ <title>OreadeTrack</title>
+ <h1>OreadeTrack — version 1.0</h1>
+ <p>Servi par : <strong>n2</strong></p>
++<p>Deploye par Ansible</p>
+
+changed: [n2]
+
+TASK [web : Regler le nombre de connexions par worker nginx] *******************
+ok: [n1]
+ok: [n2]
+
+TASK [web : Deposer la configuration du site] **********************************
+--- before: /etc/nginx/sites-available/oreade
++++ after: /home/oreade/.ansible/tmp/ansible-local-20570e8v65h1/tmp7i5rp5je/oreade.conf.j2
+@@ -1,9 +1,11 @@
++# Fichier gere par Ansible - toute modification locale sera ecrasee
+ server {
+   listen 80 default_server;
+   server_name _;
+   root /var/www/oreade;
+   index index.html;
+   add_header X-Served-By $hostname always;
++  add_header X-App-Version "1.0" always;
+   location /health {
+     access_log off;
+     default_type text/plain;
+
+changed: [n1]
+--- before: /etc/nginx/sites-available/oreade
++++ after: /home/oreade/.ansible/tmp/ansible-local-20570e8v65h1/tmpecmuww7q/oreade.conf.j2
+@@ -1,9 +1,11 @@
++# Fichier gere par Ansible - toute modification locale sera ecrasee
+ server {
+   listen 80 default_server;
+   server_name _;
+   root /var/www/oreade;
+   index index.html;
+   add_header X-Served-By $hostname always;
++  add_header X-App-Version "1.0" always;
+   location /health {
+     access_log off;
+     default_type text/plain;
+
+changed: [n2]
+
+TASK [web : Activer le site Oreade] ********************************************
+ok: [n1]
+ok: [n2]
+
+TASK [web : Desactiver le site par defaut] *************************************
+ok: [n1]
+ok: [n2]
+
+TASK [web : Interdire le demarrage de nginx par systemd (le cluster en a la charge)] ***
+ok: [n1]
+ok: [n2]
+
+TASK [web : Controler la syntaxe de la configuration nginx produite] ***********
+skipping: [n2]
+skipping: [n1]
+
+RUNNING HANDLER [web : Recharger nginx] ****************************************
+skipping: [n2]
+changed: [n1]
+
+PLAY RECAP *********************************************************************
+n1                         : ok=11   changed=4    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0
+n2                         : ok=10   changed=3    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0
+
+===== 2) PREMIERE APPLICATION =====
+oreade@adm:~/oreade-infra$ ansible-playbook site.yml
+
+PLAY [Etat attendu des noeuds web Oreade] **************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [n1]
+ok: [n2]
+
+TASK [Collecter l'etat des services] *******************************************
+ok: [n2]
+ok: [n1]
+
+TASK [Appliquer le role web] ***************************************************
+
+TASK [web : Installer les paquets du front web] ********************************
+changed: [n2]
+changed: [n1]
+
+TASK [web : Creer la racine web et le repertoire d'uploads] ********************
+ok: [n2] => (item=/var/www/oreade)
+ok: [n1] => (item=/var/www/oreade)
+ok: [n2] => (item=/var/www/oreade/uploads)
+ok: [n1] => (item=/var/www/oreade/uploads)
+
+TASK [web : Deposer la page applicative] ***************************************
+changed: [n2]
+changed: [n1]
+
+TASK [web : Regler le nombre de connexions par worker nginx] *******************
+ok: [n1]
+ok: [n2]
+
+TASK [web : Deposer la configuration du site] **********************************
+changed: [n2]
+changed: [n1]
+
+TASK [web : Activer le site Oreade] ********************************************
+ok: [n1]
+ok: [n2]
+
+TASK [web : Desactiver le site par defaut] *************************************
+ok: [n1]
+ok: [n2]
+
+TASK [web : Interdire le demarrage de nginx par systemd (le cluster en a la charge)] ***
+ok: [n1]
+ok: [n2]
+
+TASK [web : Controler la syntaxe de la configuration nginx produite] ***********
+ok: [n1]
+ok: [n2]
+
+RUNNING HANDLER [web : Recharger nginx] ****************************************
+skipping: [n2]
+changed: [n1]
+
+PLAY RECAP *********************************************************************
+n1                         : ok=12   changed=4    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+n2                         : ok=11   changed=3    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0
+
+===== 3) SECOND PASSAGE (idempotence) =====
+oreade@adm:~/oreade-infra$ ansible-playbook site.yml
+
+PLAY [Etat attendu des noeuds web Oreade] **************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [n2]
+ok: [n1]
+
+TASK [Collecter l'etat des services] *******************************************
+ok: [n1]
+ok: [n2]
+
+TASK [Appliquer le role web] ***************************************************
+
+TASK [web : Installer les paquets du front web] ********************************
+ok: [n2]
+ok: [n1]
+
+TASK [web : Creer la racine web et le repertoire d'uploads] ********************
+ok: [n2] => (item=/var/www/oreade)
+ok: [n1] => (item=/var/www/oreade)
+ok: [n1] => (item=/var/www/oreade/uploads)
+ok: [n2] => (item=/var/www/oreade/uploads)
+
+TASK [web : Deposer la page applicative] ***************************************
+ok: [n2]
+ok: [n1]
+
+TASK [web : Regler le nombre de connexions par worker nginx] *******************
+ok: [n2]
+ok: [n1]
+
+TASK [web : Deposer la configuration du site] **********************************
+ok: [n1]
+ok: [n2]
+
+TASK [web : Activer le site Oreade] ********************************************
+ok: [n1]
+ok: [n2]
+
+TASK [web : Desactiver le site par defaut] *************************************
+ok: [n1]
+ok: [n2]
+
+TASK [web : Interdire le demarrage de nginx par systemd (le cluster en a la charge)] ***
+ok: [n2]
+ok: [n1]
+
+TASK [web : Controler la syntaxe de la configuration nginx produite] ***********
+ok: [n2]
+ok: [n1]
+
+PLAY RECAP *********************************************************************
+n1                         : ok=11   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+n2                         : ok=11   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+
+===== 4) TROISIEME PASSAGE, recapitulatif =====
+oreade@adm:~/oreade-infra$ ansible-playbook site.yml | tail -8
+TASK [web : Controler la syntaxe de la configuration nginx produite] ***********
+ok: [n2]
+ok: [n1]
+
+PLAY RECAP *********************************************************************
+n1                         : ok=11   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+n2                         : ok=11   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0

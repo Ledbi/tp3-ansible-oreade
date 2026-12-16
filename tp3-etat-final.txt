@@ -1,0 +1,72 @@
+##### Mission 3.2 - playbook de rolling update (extraits significatifs)
+oreade@adm:~/oreade-infra$ sed -i 's/^oreade_app_version: .*/oreade_app_version: "1.1"/' group_vars/web.yml; grep version group_vars/web.yml
+oreade_app_version: "1.1"
+
+oreade@adm:~/oreade-infra$ ansible-playbook rolling-update.yml
+(sortie complete : tp3-rolling-playbook.txt)
+TASK [Tracer l'avancement]  ok: [n1] => "n1 a jour en version 1.1, VIP OK"
+TASK [Tracer l'avancement]  ok: [n2] => "n2 a jour en version 1.1, VIP OK"
+PLAY RECAP
+n1 : ok=20   changed=4    unreachable=0    failed=0    skipped=1
+n2 : ok=20   changed=4    unreachable=0    failed=0    skipped=1
+
+##### Mission 3.3 - etat final
+oreade@adm:~/oreade-infra$ curl -sD- -o /dev/null http://192.168.56.100/ | grep -i 'x-app-version\|x-served-by'
+X-Served-By: n1
+X-App-Version: 1.1
+
+oreade@adm:~/oreade-infra$ ansible web -a 'grep -o "version 1\.[0-9]" /var/www/oreade/index.html'
+n1 | CHANGED | rc=0 >>
+version 1.1
+n2 | CHANGED | rc=0 >>
+version 1.1
+
+oreade@adm:~/oreade-infra$ ansible cluster -a 'pcs status nodes'
+n1 | CHANGED | rc=0 >>
+Pacemaker Nodes:
+ Online: n1 n2
+ Standby:
+ Standby with resource(s) running:
+ Maintenance:
+ Offline:
+Pacemaker Remote Nodes:
+ Online:
+ Standby:
+ Standby with resource(s) running:
+ Maintenance:
+ Offline:
+n2 | CHANGED | rc=0 >>
+Pacemaker Nodes:
+ Online: n1 n2
+ Standby:
+ Standby with resource(s) running:
+ Maintenance:
+ Offline:
+Pacemaker Remote Nodes:
+ Online:
+ Standby:
+ Standby with resource(s) running:
+ Maintenance:
+ Offline:
+
+oreade@adm:~/oreade-infra$ ansible cluster -a 'pcs constraint --full'
+n1 | CHANGED | rc=0 >>
+Location Constraints:
+Ordering Constraints:
+Colocation Constraints:
+Ticket Constraints:
+n2 | CHANGED | rc=0 >>
+Location Constraints:
+Ordering Constraints:
+Colocation Constraints:
+Ticket Constraints:
+
+oreade@adm:~/oreade-infra$ ansible web -a 'systemctl is-enabled nginx'
+n1 | FAILED | rc=1 >>
+disablednon-zero return code
+n2 | FAILED | rc=1 >>
+disablednon-zero return code
+
+oreade@adm:~/oreade-infra$ git add -A && git commit -qm 'OreadeTrack 1.1 - rolling update'; git log --oneline
+3678b17 OreadeTrack 1.1 - rolling update
+d272fad Role web Oreade - etat de reference v1.0
